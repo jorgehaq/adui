@@ -14,4 +14,16 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Response interceptor para manejar tokens expirados
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    if (error.response?.status === 401) {
+      // Token expirado, redirigir a login
+      window.location.href = '/login';
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;

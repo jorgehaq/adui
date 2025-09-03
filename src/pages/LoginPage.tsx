@@ -1,5 +1,6 @@
+// src/pages/LoginPage.tsx - Verificar estructura completa
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 
 const LoginPage = () => {
@@ -14,7 +15,7 @@ const LoginPage = () => {
       await login(email, password);
       navigate("/dashboard");
     } catch (err) {
-      alert("Login failed");
+      alert(err.message);
     }
   };
 
@@ -38,6 +39,9 @@ const LoginPage = () => {
         />
         <button className="w-full bg-blue-600 text-white p-2">Entrar</button>
       </form>
+      <p className="mt-4 text-center">
+        ¿No tienes cuenta? <Link to="/register" className="text-blue-600">Regístrate</Link>
+      </p>
     </div>
   );
 };

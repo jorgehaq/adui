@@ -8,6 +8,7 @@ const authApi = api;
 interface AuthContextType {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, username: string, tenant_id: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -18,17 +19,40 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => !!getToken());
 
   const login = async (email: string, password: string) => {
-    const { data } = await authApi.post("/login/", { email, password });
-    const { access, refresh } = data;
-    setTokens(access, refresh);
-    setIsAuthenticated(true);
+    try {
+      const { data } = await authApi.post("/auth/login/", { email, password });
+      const { access, refresh } = data;
+      setTokens(access, refresh);
+      setIsAuthenticated(true);
+    }
+    catch (error: any){
+      throw new Error(
+        error.response?.data?.non_field_errors?.[0] || 
+        error.response?.data?.detail || 
+        'Credenciales inválidas'
+      );
+    }
+  };
+
+  const register = async (email: string, password: string, username: string, tenant_id: string) => {
+    try {
+      console.log("Enviando a backend:", { email, password, username, tenant_id: Number(tenant_id) });
+      const { data } = await authApi.post("/auth/register/", { email, password, username, tenant_id: Number(tenant_id), role: "user" });
+      const { access, refresh } = data;
+      setTokens(access, refresh);
+      setIsAuthenticated(true);
+    }
+    catch (error: any)  {
+      // Propaga el error con detalles específicos
+      throw new Error(error.response?.data?.username?.[0] || error.response?.data?.email?.[0] || 'Error en registro');
+    }
   };
 
   const logout = async () => {
     try {
       const refresh = getRefreshToken();
       if (refresh) {
-        await authApi.post("/logout/", { refresh_token: refresh });
+        await authApi.post("/auth/logout/", { refresh_token: refresh });
       }
     } catch (_e) {
       // Ignorar error
@@ -41,7 +65,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const refresh = async () => {
     const refreshToken = getRefreshToken();
     if (refreshToken) {
-      const { data } = await authApi.post("/token/refresh/", { refresh: refreshToken });
+      const { data } = await authApi.post("/auth/token/refresh/", { refresh: refreshToken });
       setTokens(data.access, refreshToken);
       setIsAuthenticated(true);
     } else {
@@ -54,7 +78,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, login, logout, refresh }}>
+    <AuthContext.Provider value={{ isAuthenticated, login, register, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );
